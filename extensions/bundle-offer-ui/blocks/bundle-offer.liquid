@@ -1,0 +1,299 @@
+<div class="bundle-wrapper">
+
+<h2 class="bundle-title">🔥 Build Your Bundle</h2>
+
+<p class="bundle-subtitle">
+Add {{ block.settings.min_qty }} products to unlock
+<strong>₹{{ block.settings.bundle_price }}</strong>
+</p>
+
+<div class="bundle-grid">
+
+{% for product in collections.all.products limit:10 %}
+
+<div class="bundle-card">
+
+<img src="{{ product.featured_image | image_url: width:400 }}">
+
+<h4>{{ product.title }}</h4>
+
+<button
+class="bundle-add"
+data-variant="{{ product.variants.first.id }}"
+data-title="{{ product.title }}"
+data-image="{{ product.featured_image | image_url: width:100 }}"
+>
+Add
+</button>
+
+</div>
+
+{% endfor %}
+
+</div>
+
+</div>
+
+<div class="bundle-sticky">
+
+<div class="bundle-selected" id="bundle-selected"></div>
+
+<div class="bundle-progress-wrapper">
+
+<div class="bundle-progress-bar-bg">
+<div class="bundle-progress-bar" id="bundle-progress-bar"></div>
+</div>
+
+<p id="bundle-progress-text">
+0 / {{ block.settings.min_qty }} items added
+</p>
+
+<button id="bundle-checkout" class="bundle-checkout-btn" disabled>
+Checkout Bundle
+</button>
+
+</div>
+
+</div>
+
+<style>
+
+.bundle-wrapper{
+padding:20px;
+}
+
+.bundle-title{
+font-size:26px;
+font-weight:700;
+}
+
+.bundle-subtitle{
+margin-bottom:20px;
+}
+
+.bundle-grid{
+display:grid;
+grid-template-columns:repeat(5,1fr);
+gap:20px;
+}
+
+.bundle-card{
+border:1px solid #eee;
+padding:15px;
+text-align:center;
+border-radius:12px;
+transition:0.3s;
+}
+
+.bundle-card:hover{
+box-shadow:0 10px 20px rgba(0,0,0,0.08);
+}
+
+.bundle-card img{
+width:100%;
+border-radius:8px;
+}
+
+.bundle-add{
+background:black;
+color:white;
+border:none;
+padding:8px 14px;
+margin-top:8px;
+cursor:pointer;
+border-radius:6px;
+}
+
+.bundle-sticky{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+background:white;
+border-top:1px solid #ddd;
+padding:15px;
+z-index:999;
+box-shadow:0 -3px 10px rgba(0,0,0,0.1);
+}
+
+.bundle-selected{
+display:flex;
+gap:10px;
+margin-bottom:10px;
+}
+
+.bundle-selected-item{
+display:flex;
+align-items:center;
+gap:8px;
+background:#f5f5f5;
+padding:5px 8px;
+border-radius:6px;
+}
+
+.bundle-selected-item img{
+width:40px;
+height:40px;
+border-radius:4px;
+}
+
+.bundle-remove{
+cursor:pointer;
+color:red;
+}
+
+.bundle-progress-wrapper{
+max-width:600px;
+}
+
+.bundle-progress-bar-bg{
+background:#eee;
+height:10px;
+border-radius:10px;
+overflow:hidden;
+}
+
+.bundle-progress-bar{
+height:100%;
+width:0%;
+background:#ff6a00;
+transition:0.3s;
+}
+.bundle-checkout-btn{
+width:100%;
+margin-top:10px;
+padding:12px;
+background:black;
+color:white;
+border:none;
+font-size:16px;
+border-radius:8px;
+cursor:pointer;
+opacity:0.5;
+}
+
+.bundle-checkout-btn.active{
+opacity:1;
+background:#ff6a00;
+}
+</style>
+
+
+<script>
+
+let selectedProducts=[]
+const minQty={{ block.settings.min_qty }}
+
+document.querySelectorAll(".bundle-add").forEach(btn=>{
+
+btn.addEventListener("click",function(){
+
+const variant=this.dataset.variant
+const title=this.dataset.title
+const image=this.dataset.image
+
+selectedProducts.push({variant,title,image})
+
+updateSelected()
+
+fetch('/cart/add.js',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+items:[{id:variant,quantity:1}]
+})
+})
+
+})
+
+})
+
+
+function updateSelected(){
+
+const container=document.getElementById("bundle-selected")
+
+container.innerHTML=""
+
+selectedProducts.forEach((p,index)=>{
+
+const el=document.createElement("div")
+
+el.className="bundle-selected-item"
+
+el.innerHTML=
+`
+<img src="${p.image}">
+<span>${p.title}</span>
+<span class="bundle-remove" onclick="removeItem(${index})">✕</span>
+`
+
+container.appendChild(el)
+
+})
+
+updateProgress()
+
+}
+
+function updateProgress(){
+
+const progress=(selectedProducts.length/minQty)*100
+
+document.getElementById("bundle-progress-bar").style.width=progress+"%"
+
+document.getElementById("bundle-progress-text").innerText=
+selectedProducts.length+" / "+minQty+" items added"
+
+const checkoutBtn=document.getElementById("bundle-checkout")
+
+if(selectedProducts.length>=minQty){
+
+checkoutBtn.disabled=false
+checkoutBtn.classList.add("active")
+
+}else{
+
+checkoutBtn.disabled=true
+checkoutBtn.classList.remove("active")
+
+}
+
+}
+document.getElementById("bundle-checkout")
+.addEventListener("click",function(){
+
+window.location.href="/checkout"
+
+})
+function removeItem(index){
+
+selectedProducts.splice(index,1)
+
+updateSelected()
+
+}
+
+</script>
+
+
+{% schema %}
+{
+"name":"Bundle Builder",
+"target":"section",
+"settings":[
+{
+"type":"number",
+"id":"min_qty",
+"label":"Minimum Quantity",
+"default":4
+},
+{
+"type":"number",
+"id":"bundle_price",
+"label":"Bundle Price",
+"default":799
+}
+]
+}
+{% endschema %}
