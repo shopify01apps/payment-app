@@ -2,7 +2,7 @@
 
 client_id = "2bd49077ef62a725d9e61d76f9d96a4a"
 name = "smart bundle app"
-application_url = "https://example.com"
+application_url = "https://payment-app-kgmd.onrender.com"
 embedded = true
 
 [build]
@@ -24,7 +24,7 @@ api_version = "2026-04"
 scopes = "write_metaobject_definitions,write_metaobjects,write_products,write_discounts,read_products"
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [ "https://payment-app-kgmd.onrender.com/api/auth" ]
 
 [product.metafields.app.demo_info]
 type = "single_line_text_field"
